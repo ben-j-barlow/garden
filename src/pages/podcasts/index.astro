@@ -1,0 +1,25 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PodcastBrowser from '../../components/garden/PodcastBrowser.tsx';
+
+const isDev = import.meta.env.DEV;
+const allPodcasts = await getCollection('podcasts', ({ data }) =>
+  isDev ? true : data.status === 'published'
+);
+const sorted = allPodcasts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const podcasts = sorted.map((entry) => ({
+  id: entry.id,
+  slug: entry.slug,
+  data: { ...entry.data, date: entry.data.date.toISOString() },
+  body: entry.body,
+}));
+const allThemes = [...new Set(sorted.flatMap((p) => p.data.themes))].sort();
+const allShows = [...new Set(sorted.map((p) => p.data.show))].sort();
+---
+<BaseLayout title="Podcasts | Garden">
+  <main>
+    <h1>Podcasts</h1>
+    <PodcastBrowser client:load podcasts={podcasts} allThemes={allThemes} allShows={allShows} />
+  </main>
+</BaseLayout>
